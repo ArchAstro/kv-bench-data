@@ -15,6 +15,7 @@ worlds/
   world0.docs-final.json   the exact world-0 docs ingested for the reported runs
   world1.json              seed 1 (test)
   world2.json              seed 2 (test)
+  world3.json              seed 3 (held-out, added in v2)
 questions/
   questions_world0.dev.jsonl       474  tuning only
   questions_world0.dev160.jsonl    162  stratified dev subset (agentic tuning)
@@ -22,6 +23,9 @@ questions/
   questions_world0.final.jsonl     957  dev + holdout
   questions_world1.final.jsonl     886  TEST
   questions_world2.final.jsonl     888  TEST
+  questions_world3.final.jsonl     906  HELD-OUT (v2)
+  questions_world0.f67.jsonl       243  tuning slice: all world-0 F6/F7 (dev + holdout)
+  questions_world0.f678_12.jsonl   389  tuning slice: all world-0 F6/F7/F8/F12 (dev + holdout)
   pre-ambiguity/                   the same sets before ambiguous questions were dropped (provenance)
 MANIFEST.sha256
 ```
@@ -32,8 +36,11 @@ Verify with `shasum -a 256 -c MANIFEST.sha256`.
 
 1. **Worlds 1 and 2 are the test set.** Never tune on them. Report on them once per final configuration.
 2. Tune on `world0.dev`; confirm adopted changes on `world0.holdout`.
-3. Ingest docs in `reference_time` order with their `type` as `doc_type`.
-4. The standard comparison is the same reader and judge for every arm, with a 4,000-token context budget for static arms; see the harness for prompts and grading (±1 day for intervals, lists need full recall).
+3. **World 3 is a held-out world** generated after v1 with the unchanged generator and frozen before any system ran on it.
+   It has been used once (four arms in firstlanding PR #20240). Don't tune on it; prefer a new world for the next held-out check.
+4. The `world0.f67` / `world0.f678_12` slices mix dev and holdout questions: they spend the world-0 holdout for those families.
+5. Ingest docs in `reference_time` order with their `type` as `doc_type`.
+6. The standard comparison is the same reader and judge for every arm, with a 4,000-token context budget for static arms; see the harness for prompts and grading (±1 day for intervals, lists need full recall).
 
 ## Formats
 
@@ -55,23 +62,29 @@ Verify with `shasum -a 256 -c MANIFEST.sha256`.
 
 `evidence_docs` lists the docs an oracle reader needs. Systems under test must not see `gold`, `gold_program`, `facts` or `evidence_docs`.
 
-## Question families (test worlds 1 / 2)
+## Question families (test worlds 1 / 2, held-out world 3)
 
-| Family | What it tests | w1 | w2 |
-|---|---|---|---|
-| F1 lookup | a field stated in one doc | 71 | 72 |
-| F2 current | latest value after several changes | 85 | 80 |
-| F3 as-of | value valid at a past time | 111 | 120 |
-| F4 as-known | what the team believed at a time | 29 | 34 |
-| F5 corrections | final value after an explicit correction | 40 | 40 |
-| F6 joins | ticket → bug → PR → release → regional deploy | 163 | 164 |
-| F7 aggregation | counts, lists, superlatives across docs | 113 | 95 |
-| F8 intervals | time between facts; ordering; windows | 116 | 117 |
-| F9 causal | why / downstream effects | 49 | 50 |
-| F10 aliases | nicknames instead of ids | 11 | 12 |
-| F11 supersession | which value replaced which | 58 | 64 |
-| F12 abstention | answer not in the record | 40 | 40 |
+| Family | What it tests | w1 | w2 | w3 |
+|---|---|---|---|---|
+| F1 lookup | a field stated in one doc | 71 | 72 | 71 |
+| F2 current | latest value after several changes | 85 | 80 | 80 |
+| F3 as-of | value valid at a past time | 111 | 120 | 120 |
+| F4 as-known | what the team believed at a time | 29 | 34 | 29 |
+| F5 corrections | final value after an explicit correction | 40 | 40 | 40 |
+| F6 joins | ticket → bug → PR → release → regional deploy | 163 | 164 | 167 |
+| F7 aggregation | counts, lists, superlatives across docs | 113 | 95 | 110 |
+| F8 intervals | time between facts; ordering; windows | 116 | 117 | 119 |
+| F9 causal | why / downstream effects | 49 | 50 | 55 |
+| F10 aliases | nicknames instead of ids | 11 | 12 | 18 |
+| F11 supersession | which value replaced which | 58 | 64 | 57 |
+| F12 abstention | answer not in the record | 40 | 40 | 40 |
 
 ## Versions
 
 - `v1` (2026-10-23): the data behind the October 2026 Knowledge V2 vs V1 report. Question files are post-ambiguity-filter; the preregistration's freeze hashes predate that filter and the pilot validity fixes (see `pre-ambiguity/`).
+- `v2` (2026-10-26): adds held-out **world 3** (seed 3, 4,750 docs, 906 questions; hashes match the freeze block in the
+  preregistration; the ambiguity filter dropped nothing, so `pre-ambiguity/questions_world3.final.jsonl` is identical)
+  and the two world-0 tuning slices. v1 files are unchanged.
+  Known quirks, kept on purpose (the data is meant to be messy): many bugs share titles and aliases, some states
+  (ticket `pending`, incident `resolved`) are never written in any doc, and a few docs are dated after a question's
+  reference date. Findings and per-miss analysis: [firstlanding PR #20240](https://archdev.ai/ArchAstro/firstlanding/pull/20240).
