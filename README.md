@@ -15,7 +15,8 @@ worlds/
   world0.docs-final.json   the exact world-0 docs ingested for the reported runs
   world1.json              seed 1 (test)
   world2.json              seed 2 (test)
-  world3.json              seed 3 (held-out, added in v2)
+  world3.json              seed 3 (held-out, added in v2; used, see rule 3)
+  world4.json              seed 4 (held-out, added in v3)
 questions/
   questions_world0.dev.jsonl       474  tuning only
   questions_world0.dev160.jsonl    162  stratified dev subset (agentic tuning)
@@ -24,6 +25,7 @@ questions/
   questions_world1.final.jsonl     886  TEST
   questions_world2.final.jsonl     888  TEST
   questions_world3.final.jsonl     906  HELD-OUT (v2)
+  questions_world4.final.jsonl     930  HELD-OUT (v3)
   questions_world0.f67.jsonl       243  tuning slice: all world-0 F6/F7 (dev + holdout)
   questions_world0.f678_12.jsonl   389  tuning slice: all world-0 F6/F7/F8/F12 (dev + holdout)
   pre-ambiguity/                   the same sets before ambiguous questions were dropped (provenance)
@@ -37,10 +39,13 @@ Verify with `shasum -a 256 -c MANIFEST.sha256`.
 1. **Worlds 1 and 2 are the test set.** Never tune on them. Report on them once per final configuration.
 2. Tune on `world0.dev`; confirm adopted changes on `world0.holdout`.
 3. **World 3 is a held-out world** generated after v1 with the unchanged generator and frozen before any system ran on it.
-   It has been used once (four arms in firstlanding PR #20240). Don't tune on it; prefer a new world for the next held-out check.
-4. The `world0.f67` / `world0.f678_12` slices mix dev and holdout questions: they spend the world-0 holdout for those families.
-5. Ingest docs in `reference_time` order with their `type` as `doc_type`.
-6. The standard comparison is the same reader and judge for every arm, with a 4,000-token context budget for static arms; see the harness for prompts and grading (±1 day for intervals, lists need full recall).
+   It has been used once (four arms in firstlanding PR #20240) and again by that PR's reproduction, so it is no longer held out.
+   Use it for diagnosis, not for held-out claims.
+4. **World 4 is the current held-out world**, generated with the fixed generator (see v3) and frozen before any system ran on it.
+   Don't tune on it.
+5. The `world0.f67` / `world0.f678_12` slices mix dev and holdout questions: they spend the world-0 holdout for those families.
+6. Ingest docs in `reference_time` order with their `type` as `doc_type`.
+7. The standard comparison is the same reader and judge for every arm, with a 4,000-token context budget for static arms; see the harness for prompts and grading (±1 day for intervals, lists need full recall).
 
 ## Formats
 
@@ -62,22 +67,22 @@ Verify with `shasum -a 256 -c MANIFEST.sha256`.
 
 `evidence_docs` lists the docs an oracle reader needs. Systems under test must not see `gold`, `gold_program`, `facts` or `evidence_docs`.
 
-## Question families (test worlds 1 / 2, held-out world 3)
+## Question families (test worlds 1 / 2, held-out worlds 3 / 4)
 
-| Family | What it tests | w1 | w2 | w3 |
-|---|---|---|---|---|
-| F1 lookup | a field stated in one doc | 71 | 72 | 71 |
-| F2 current | latest value after several changes | 85 | 80 | 80 |
-| F3 as-of | value valid at a past time | 111 | 120 | 120 |
-| F4 as-known | what the team believed at a time | 29 | 34 | 29 |
-| F5 corrections | final value after an explicit correction | 40 | 40 | 40 |
-| F6 joins | ticket → bug → PR → release → regional deploy | 163 | 164 | 167 |
-| F7 aggregation | counts, lists, superlatives across docs | 113 | 95 | 110 |
-| F8 intervals | time between facts; ordering; windows | 116 | 117 | 119 |
-| F9 causal | why / downstream effects | 49 | 50 | 55 |
-| F10 aliases | nicknames instead of ids | 11 | 12 | 18 |
-| F11 supersession | which value replaced which | 58 | 64 | 57 |
-| F12 abstention | answer not in the record | 40 | 40 | 40 |
+| Family | What it tests | w1 | w2 | w3 | w4 |
+|---|---|---|---|---|---|
+| F1 lookup | a field stated in one doc | 71 | 72 | 71 | 78 |
+| F2 current | latest value after several changes | 85 | 80 | 80 | 95 |
+| F3 as-of | value valid at a past time | 111 | 120 | 120 | 120 |
+| F4 as-known | what the team believed at a time | 29 | 34 | 29 | 34 |
+| F5 corrections | final value after an explicit correction | 40 | 40 | 40 | 34 |
+| F6 joins | ticket → bug → PR → release → regional deploy | 163 | 164 | 167 | 167 |
+| F7 aggregation | counts, lists, superlatives across docs | 113 | 95 | 110 | 140 |
+| F8 intervals | time between facts; ordering; windows | 116 | 117 | 119 | 99 |
+| F9 causal | why / downstream effects | 49 | 50 | 55 | 48 |
+| F10 aliases | nicknames instead of ids | 11 | 12 | 18 | 24 |
+| F11 supersession | which value replaced which | 58 | 64 | 57 | 51 |
+| F12 abstention | answer not in the record | 40 | 40 | 40 | 40 |
 
 ## Versions
 
@@ -88,3 +93,10 @@ Verify with `shasum -a 256 -c MANIFEST.sha256`.
   Known quirks, kept on purpose (the data is meant to be messy): many bugs share titles and aliases, some states
   (ticket `pending`, incident `resolved`) are never written in any doc, and a few docs are dated after a question's
   reference date. Findings and per-miss analysis: [firstlanding PR #20240](https://archdev.ai/ArchAstro/firstlanding/pull/20240).
+- `v3` (2026-10-28): adds held-out **world 4** (seed 4, 4,812 docs, 930 questions; hashes match the world-4 freeze block
+  in the preregistration). Generated at firstlanding `6b0daecc51` with four generator fixes found by reproducing PR #20240:
+  `q.attr` reads at question time (#20515); documents state every status transition a gold depends on (#20517);
+  questions whose text names a nickname shared by several entities are dropped (#20518); fix-live gold follows what
+  release notes, deploy logs and stated docs say, and reverts end liveness (#20532). The ambiguity filter ran before
+  the 40-per-type cap; `pre-ambiguity/questions_world4.authored.jsonl` holds all 1,294 reviewed questions before it
+  (63 dropped). v1/v2 files are unchanged.
