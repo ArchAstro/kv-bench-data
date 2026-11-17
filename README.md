@@ -17,6 +17,7 @@ worlds/
   world2.json              seed 2 (test)
   world3.json              seed 3 (held-out, added in v2; used, see rule 3)
   world4.json              seed 4 (held-out, added in v3)
+  world5.json              seed 5 with epics/projects and priority pools (held-out, added in v4)
 questions/
   questions_world0.dev.jsonl       474  tuning only
   questions_world0.dev160.jsonl    162  stratified dev subset (agentic tuning)
@@ -26,6 +27,7 @@ questions/
   questions_world2.final.jsonl     888  TEST
   questions_world3.final.jsonl     906  HELD-OUT (v2)
   questions_world4.final.jsonl     930  HELD-OUT (v3)
+  questions_world5.final.jsonl    1235  HELD-OUT (v4)
   questions_world0.f67.jsonl       243  tuning slice: all world-0 F6/F7 (dev + holdout)
   questions_world0.f678_12.jsonl   389  tuning slice: all world-0 F6/F7/F8/F12 (dev + holdout)
   pre-ambiguity/                   the same sets before ambiguous questions were dropped (provenance)
@@ -41,8 +43,9 @@ Verify with `shasum -a 256 -c MANIFEST.sha256`.
 3. **World 3 is a held-out world** generated after v1 with the unchanged generator and frozen before any system ran on it.
    It has been used once (four arms in firstlanding PR #20240) and again by that PR's reproduction, so it is no longer held out.
    Use it for diagnosis, not for held-out claims.
-4. **World 4 is the current held-out world**, generated with the fixed generator (see v3) and frozen before any system ran on it.
-   Don't tune on it.
+4. **World 4 is a held-out world**, generated with the fixed generator (see v3) and frozen before any system ran on it.
+   Don't tune on it. **World 5** (v4) is the newest held-out world and the only one with epics, projects and the F13
+   priority-pool questions. Don't tune on it either.
 5. The `world0.f67` / `world0.f678_12` slices mix dev and holdout questions: they spend the world-0 holdout for those families.
 6. Ingest docs in `reference_time` order with their `type` as `doc_type`.
 7. The standard comparison is the same reader and judge for every arm, with a 4,000-token context budget for static arms; see the harness for prompts and grading (±1 day for intervals, lists need full recall).
@@ -100,3 +103,11 @@ Verify with `shasum -a 256 -c MANIFEST.sha256`.
   release notes, deploy logs and stated docs say, and reverts end liveness (#20532). The ambiguity filter ran before
   the 40-per-type cap; `pre-ambiguity/questions_world4.authored.jsonl` holds all 1,294 reviewed questions before it
   (63 dropped). v1/v2 files are unchanged.
+- `v4` (2026-11-17): adds held-out **world 5** (seed 5, `Sim(5, groups=True)`, 5,075 docs incl. 16 epics and 2 projects,
+  1,235 questions; hashes match the world-5 freeze block in the preregistration). Plan and prose generated at firstlanding
+  `57f95ad73d`, questions authored at `f9cd4e0dea` (pool questions at eight as-of dates, #24611), pool gold re-golded and
+  frozen at `90ea3448f9` (#24638: a PR reverted before a `weekly_work` window is finished). New types: `group_members`,
+  `group_status`, `group_nickname` and the four F13 pool types (`team_priorities`, `team_risks`, `person_priorities`,
+  `weekly_work`), 40 each. Pool gold is `{tier1, tier2, excluded}` ids, not a single answer. Identity forms are off.
+  `pre-ambiguity/questions_world5.authored.jsonl` holds all 1,766 reviewed questions from three passes before the
+  ambiguity filter (67 dropped). v1–v3 files are unchanged.
