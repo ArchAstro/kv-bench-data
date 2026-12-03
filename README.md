@@ -5,6 +5,8 @@ Frozen data for **KV-Bench**, a benchmark for agent memory over company records.
 - Harness, generator and adapter: firstlanding `benchmarks/suites/kv2bench/` ([PR #19889](https://github.com/ArchAstro/firstlanding/pull/19889)).
 - Writeup and results vs the current knowledge system: https://knowledge-v2.archastro.tryintern.dev
 
+The harness, generator and writeup linked above live in ArchAstro's private systems, so those links (and the firstlanding PR links below) do not open for outside readers. This repo holds the data only.
+
 **Why this repo exists:** only the simulation is reproducible from a seed. Document prose is written by an LLM from structured specs, and questions were authored by agents, so a regeneration produces different docs and questions. These files *are* the benchmark; every published number refers to them. Don't edit them in place: changes go in a new tagged version.
 
 ## Layout
@@ -111,3 +113,7 @@ Verify with `shasum -a 256 -c MANIFEST.sha256`.
   `weekly_work`), 40 each. Pool gold is `{tier1, tier2, excluded}` ids, not a single answer. Identity forms are off.
   `pre-ambiguity/questions_world5.authored.jsonl` holds all 1,766 reviewed questions from three passes before the
   ambiguity filter (67 dropped). v1–v3 files are unchanged.
+
+## License
+
+[MIT](LICENSE). All companies, people and records in these files are simulated.
